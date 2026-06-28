@@ -1,0 +1,109 @@
+/* Estilos customizados adicionais para complementar o Bootstrap */
+
+/* Ajustes para mobile-first */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1;
+}
+
+/* Navbar customização */
+.navbar-brand {
+    font-weight: 600;
+    font-size: 1.1rem;
+}
+
+.nav-link {
+    font-weight: 500;
+}
+
+/* Cards de saldo com gradientes */
+.card.border-success {
+    border-width: 2px !important;
+}
+
+.card.border-danger {
+    border-width: 2px !important;
+}
+
+.card.border-primary {
+    border-width: 2px !important;
+}
+
+/* Transições suaves */
+.card {
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 .5rem 1rem rgba(0,0,0,.15) !important;
+}
+
+/* Botões com ícones */
+.btn i {
+    font-size: 1rem;
+}
+
+/* Input groups para valores monetários */
+.input-group-text {
+    font-weight: 600;
+}
+
+/* Animação de sucesso no input */
+.border-success {
+    border-color: #198754 !important;
+    border-width: 2px !important;
+    transition: border-color 0.3s;
+}
+
+/* Ajustes para telas pequenas */
+@media (max-width: 576px) {
+    .navbar-brand {
+        font-size: 1rem;
+    }
+    
+    .display-6 {
+        font-size: 2rem;
+    }
+    
+    .card-body {
+        padding: 1rem;
+    }
+    
+    .btn-group-sm > .btn, .btn-sm {
+        padding: .25rem .5rem;
+        font-size: .875rem;
+    }
+}
+
+/* Melhorias de acessibilidade */
+.btn:focus,
+.form-control:focus,
+.form-select:focus {
+    box-shadow: 0 0 0 0.25rem rgba(25, 135, 84, 0.25);
+}
+
+/* Spinner customizado */
+.spinner-border {
+    width: 3rem;
+    height: 3rem;
+}
+
+/* Cards responsivos */
+@media (min-width: 768px) {
+    .card-body {
+        padding: 1.5rem;
+    }
+}
+
+/* Sticky footer */
+footer {
+    margin-top: auto;
+}
+

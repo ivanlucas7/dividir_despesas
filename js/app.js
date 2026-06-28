@@ -1,0 +1,119 @@
+// Script principal da página inicial (index.html)
+
+// Inicialização
+document.addEventListener('DOMContentLoaded', async () => {
+    // Aguardar um pouco para garantir que auth.js inicializou
+    await new Promise(resolve => setTimeout(resolve, 100));
+    
+    // Carregar dados dos saldos
+    await carregarSaldos();
+});
+
+// Carregar saldos de todas as pessoas
+async function carregarSaldos() {
+    const container = document.getElementById('saldosContainer');
+    const loadingMessage = document.getElementById('loadingMessage');
+    const errorMessage = document.getElementById('errorMessage');
+    
+    try {
+        // Buscar dados da view de saldos
+        const { data: saldos, error } = await supabaseClient
+            .from('view_saldos')
+            .select('*')
+            .order('nome');
+        
+        if (error) throw error;
+        
+        loadingMessage.classList.add('d-none');
+        
+        if (!saldos || saldos.length === 0) {
+            container.innerHTML = '<div class="col-12"><div class="alert alert-info">Nenhuma pessoa cadastrada ainda.</div></div>';
+            return;
+        }
+        
+        // Limpar container
+        container.innerHTML = '';
+        
+        // Criar cards de saldos
+        saldos.forEach(pessoa => {
+            const card = criarCardSaldo(pessoa);
+            container.appendChild(card);
+        });
+        
+    } catch (error) {
+        console.error('Erro ao carregar saldos:', error);
+        loadingMessage.classList.add('d-none');
+        errorMessage.textContent = `Erro ao carregar dados: ${error.message}`;
+        errorMessage.classList.remove('d-none');
+    }
+}
+
+// Criar card de saldo para uma pessoa
+function criarCardSaldo(pessoa) {
+    const col = document.createElement('div');
+    col.className = 'col-12 col-sm-6 col-lg-4';
+    
+    // Determinar classe baseada no saldo
+    const saldoFinal = parseFloat(pessoa.saldo_final || 0);
+    let classeStatus = 'primary';
+    let icone = 'bi-dash-circle';
+    if (saldoFinal > 0) {
+        classeStatus = 'success';
+        icone = 'bi-arrow-up-circle-fill';
+    } else if (saldoFinal < 0) {
+        classeStatus = 'danger';
+        icone = 'bi-arrow-down-circle-fill';
+    }
+    
+    // Formatar valores
+    const totalPago = parseFloat(pessoa.total_pago || 0).toFixed(2);
+    const totalRecebido = parseFloat(pessoa.total_recebido || 0).toFixed(2);
+    const totalDeve = parseFloat(pessoa.total_deve || 0).toFixed(2);
+    const saldo = Math.abs(saldoFinal).toFixed(2);
+    
+    // Status textual
+    let statusTexto = '';
+    if (saldoFinal > 0) {
+        statusTexto = 'A RECEBER';
+    } else if (saldoFinal < 0) {
+        statusTexto = 'A PAGAR';
+    } else {
+        statusTexto = 'QUITADO';
+    }
+    
+    col.innerHTML = `
+        <div class="card h-100 border-${classeStatus} shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title d-flex align-items-center gap-2">
+                    <i class="bi ${icone} text-${classeStatus}"></i>
+                    ${pessoa.nome}
+                </h5>
+                <hr>
+                <div class="mb-2">
+                    <small class="text-muted"><i class="bi bi-arrow-up"></i> Pagou:</small>
+                    <div class="fw-bold">R$ ${totalPago}</div>
+                </div>
+                <div class="mb-2">
+                    <small class="text-muted"><i class="bi bi-arrow-down"></i> Recebeu:</small>
+                    <div class="fw-bold">R$ ${totalRecebido}</div>
+                </div>
+                <div class="mb-2">
+                    <small class="text-muted"><i class="bi bi-receipt"></i> Deve (despesas):</small>
+                    <div class="fw-bold text-warning">R$ ${totalDeve}</div>
+                </div>
+                <hr>
+                <div class="text-center">
+                    <div class="badge bg-${classeStatus} mb-2">${statusTexto}</div>
+                    <div class="display-6 text-${classeStatus}">R$ ${saldo}</div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    return col;
+}
+
+// Configurar atualização automática (polling a cada 5 segundos)
+setInterval(() => {
+    carregarSaldos();
+}, 5000);

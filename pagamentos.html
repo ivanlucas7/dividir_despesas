@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pagamentos - Divisão de Despesas</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-success sticky-top shadow">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="index.html">
+                <i class="bi bi-cash-coin"></i> Divisão de Despesas
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="index.html">
+                            <i class="bi bi-wallet2"></i> Saldos
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="despesas.html">
+                            <i class="bi bi-receipt"></i> Despesas
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="pagamentos.html">
+                            <i class="bi bi-credit-card"></i> Pagamentos
+                        </a>
+                    </li>
+                    <li class="nav-item d-none" id="navPessoasItem">
+                        <a class="nav-link" href="pessoas.html">
+                            <i class="bi bi-people"></i> Pessoas
+                        </a>
+                    </li>
+                    <li class="nav-item" id="navLoginItem">
+                        <a class="nav-link" href="#" id="btnNavLogin">
+                            <i class="bi bi-person-circle"></i> <span id="navLoginText">Entrar</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Modal de Login -->
+    <div class="modal fade" id="modalLogin" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-person-lock"></i> Login Administrador
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="loginForm">
+                        <div class="mb-3">
+                            <label for="emailInput" class="form-label">Email:</label>
+                            <input type="email" class="form-control" id="emailInput" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="passwordInput" class="form-label">Senha:</label>
+                            <input type="password" class="form-control" id="passwordInput" required>
+                        </div>
+                        <div id="loginError" class="alert alert-danger d-none"></div>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success">Entrar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="container py-4">
+        <div class="row">
+            <div class="col-12">
+                <h2 class="mb-4">
+                    <i class="bi bi-credit-card-fill"></i> Registrar Pagamentos
+                </h2>
+
+                <div id="errorMessage" class="alert alert-danger d-none"></div>
+                <div id="successMessage" class="alert alert-success d-none"></div>
+
+                <!-- Formulário de registro de pagamento -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="bi bi-plus-circle"></i> Novo Pagamento
+                        </h5>
+                        <form id="formPagamento">
+                            <div class="mb-3">
+                                <label for="pagadorSelect" class="form-label">Quem pagou:</label>
+                                <select id="pagadorSelect" class="form-select" required>
+                                    <option value="">Selecione...</option>
+                                    <!-- Pessoas serão carregadas via JavaScript -->
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="valorPagamento" class="form-label">Valor pago (R$):</label>
+                                <input type="number" class="form-control" id="valorPagamento" step="0.01" min="0.01" required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="tipoPagamento" class="form-label">Tipo de pagamento:</label>
+                                <select id="tipoPagamento" class="form-select" required>
+                                    <option value="">Selecione...</option>
+                                    <option value="despesa">Despesa Geral</option>
+                                    <option value="pessoa">Pagamento Direto para Pessoa</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3 d-none" id="despesaGroup">
+                                <label for="despesaSelect" class="form-label">Despesa:</label>
+                                <select id="despesaSelect" class="form-select">
+                                    <option value="">Selecione...</option>
+                                    <!-- Despesas serão carregadas via JavaScript -->
+                                </select>
+                            </div>
+
+                            <div class="mb-3 d-none" id="recebedorGroup">
+                                <label for="recebedorSelect" class="form-label">Quem recebeu:</label>
+                                <select id="recebedorSelect" class="form-select">
+                                    <option value="">Selecione...</option>
+                                    <!-- Pessoas serão carregadas via JavaScript -->
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="observacao" class="form-label">Observação (opcional):</label>
+                                <textarea id="observacao" class="form-control" rows="3"></textarea>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="anexoPagamento" class="form-label">
+                                    <i class="bi bi-paperclip"></i> Anexo (opcional):
+                                </label>
+                                <input type="file" class="form-control" id="anexoPagamento" accept="image/*,.pdf">
+                                <small class="form-text text-muted">Aceita imagens e PDF (máx. 5MB)</small>
+                            </div>
+
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="bi bi-check-circle"></i> Registrar Pagamento
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Lista de pagamentos recentes -->
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="bi bi-clock-history"></i> Pagamentos Recentes
+                        </h5>
+                        <div id="loadingMessage" class="text-center py-3">
+                            <div class="spinner-border text-success" role="status">
+                                <span class="visually-hidden">Carregando...</span>
+                            </div>
+                            <p class="mt-2">Carregando pagamentos...</p>
+                        </div>
+                        <div id="pagamentosContainer">
+                            <!-- Pagamentos serão inseridos aqui via JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-light text-center py-3 mt-5">
+        <div class="container">
+            <p class="mb-0 text-muted">&copy; 2025 Sistema de Divisão de Despesas</p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Scripts -->
+    <script src="js/config.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/pagamentos.js"></script>
+</body>
+</html>
