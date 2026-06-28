@@ -19,15 +19,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     await carregarDespesas();
     configurarModal();
     configurarFormulario();
+    atualizarBotoesAdmin();
     
     // Monitorar mudanças de autenticação
     supabaseClient.auth.onAuthStateChange((event, session) => {
         // Recarregar despesas quando login/logout ocorrer
         if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
+            atualizarBotoesAdmin();
             carregarDespesas();
         }
     });
 });
+
+// Atualizar visibilidade dos botões de admin
+function atualizarBotoesAdmin() {
+    const btnNova = document.getElementById('btnNovaDespesa');
+    if (btnNova) {
+        btnNova.style.display = usuarioAtual ? '' : 'none';
+    }
+}
 
 // Carregar todas as pessoas
 async function carregarPessoas() {
@@ -172,7 +182,10 @@ function criarItemDespesa(despesa) {
                                 min="0"
                                 value="${valor}"
                                 data-id="${despesa.id}"
+                                ${!usuarioAtual ? 'readonly' : ''}
+                                ${!usuarioAtual ? 'title="Apenas admin pode editar o valor"' : ''}
                             >
+                            ${!usuarioAtual ? '<span class="input-group-text bg-light" title="Apenas admin pode editar"><i class="bi bi-lock-fill text-muted"></i></span>' : ''}
                         </div>
                     </div>
                     <div class="col-6 col-md-3">
@@ -225,6 +238,28 @@ async function salvarDespesaCompleta(id) {
     const errorMessage = document.getElementById('errorMessage');
     
     try {
+        // Se NÃO estiver logado, salvar APENAS os pesos
+        if (!usuarioAtual) {
+            await salvarPesos(id);
+            
+            // Feedback visual
+            const btnSalvar = document.querySelector(`.btn-salvar[data-id="${id}"]`);
+            if (btnSalvar) {
+                const textoOriginal = btnSalvar.innerHTML;
+                btnSalvar.innerHTML = '<i class="bi bi-check-circle-fill"></i> Pesos salvos!';
+                btnSalvar.classList.add('border-success');
+                
+                setTimeout(() => {
+                    btnSalvar.innerHTML = textoOriginal;
+                    btnSalvar.classList.remove('border-success');
+                }, 1500);
+            }
+            
+            errorMessage.classList.add('d-none');
+            return;
+        }
+        
+        // Se estiver logado (admin), salvar valor + pesos
         // Pegar o valor
         const inputValor = document.querySelector(`input.input-valor[data-id="${id}"]`);
         let valor = parseFloat(inputValor.value);
