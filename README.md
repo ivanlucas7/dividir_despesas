@@ -124,7 +124,7 @@ Para encontrar suas credenciais:
   - Valor pago (decimal, 1 casa)
   - Tipo: despesa geral ou pagamento direto
   - Destinatário (pessoa ou despesa)
-- Visualize histórico dos últimos 20 pagamentos
+- Visualize o histórico completo de pagamentos
 
 ## 🔒 Segurança
 

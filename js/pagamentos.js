@@ -250,14 +250,14 @@ async function registrarPagamento() {
     }
 }
 
-// Carregar lista de pagamentos recentes
-async function carregarPagamentos() {
-    const container = document.getElementById('pagamentosContainer');
-    const loadingMessage = document.getElementById('loadingMessage');
+// Buscar todos os pagamentos, do mais recente ao mais antigo
+// O Supabase devolve no máximo 1000 registros por consulta, então busca em blocos
+async function buscarTodosPagamentos() {
+    const TAMANHO_BLOCO = 1000;
+    const todos = [];
     
-    try {
-        // Buscar pagamentos com informações de pessoas e despesas
-        const { data: pagamentos, error } = await supabaseClient
+    while (true) {
+        const { data, error } = await supabaseClient
             .from('pagamentos')
             .select(`
                 *,
@@ -266,9 +266,25 @@ async function carregarPagamentos() {
                 despesa:despesas(descricao)
             `)
             .order('data_pagamento', { ascending: false })
-            .limit(20);
+            .order('id')
+            .range(todos.length, todos.length + TAMANHO_BLOCO - 1);
         
         if (error) throw error;
+        
+        todos.push(...data);
+        
+        if (data.length < TAMANHO_BLOCO) return todos;
+    }
+}
+
+// Carregar lista de pagamentos
+async function carregarPagamentos() {
+    const container = document.getElementById('pagamentosContainer');
+    const loadingMessage = document.getElementById('loadingMessage');
+    
+    try {
+        // Buscar pagamentos com informações de pessoas e despesas
+        const pagamentos = await buscarTodosPagamentos();
         
         loadingMessage.classList.add('d-none');
         
