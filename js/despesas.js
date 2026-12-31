@@ -26,6 +26,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     supabaseClient.auth.onAuthStateChange((event, session) => {
         // Recarregar despesas quando login/logout ocorrer
         if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
+            usuarioAtual = session ? session.user : null;
             atualizarBotoesAdmin();
             carregarDespesas();
         }
@@ -154,6 +155,7 @@ function criarItemDespesa(despesa) {
                                             value="${pesoAtual}"
                                             data-despesa-id="${despesa.id}"
                                             data-pessoa-id="${pessoa.id}"
+                                            ${!usuarioAtual ? 'readonly title="Apenas admin pode editar os pesos"' : ''}
                                         >
                                     </div>
                                 `;
@@ -192,10 +194,10 @@ function criarItemDespesa(despesa) {
                     </div>
                     <div class="col-6 col-md-3">
                         <div class="d-flex gap-2">
+                            ${usuarioAtual ? `
                             <button class="btn btn-success btn-salvar flex-fill" data-id="${despesa.id}">
                                 <i class="bi bi-check-lg"></i> Salvar
                             </button>
-                            ${usuarioAtual ? `
                             <button class="btn btn-danger btn-excluir" data-id="${despesa.id}">
                                 <i class="bi bi-trash"></i>
                             </button>
@@ -213,17 +215,20 @@ function criarItemDespesa(despesa) {
     const btnSalvar = col.querySelector('.btn-salvar');
     const btnExcluir = col.querySelector('.btn-excluir');
     
-    // Salvar ao pressionar Enter
-    inputValor.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') {
+    // Salvar (apenas se o botão existir, ou seja, para o admin)
+    if (btnSalvar) {
+        // Ao pressionar Enter
+        inputValor.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                salvarDespesaCompleta(despesa.id);
+            }
+        });
+        
+        // Ao clicar no botão
+        btnSalvar.addEventListener('click', () => {
             salvarDespesaCompleta(despesa.id);
-        }
-    });
-    
-    // Salvar ao clicar no botão
-    btnSalvar.addEventListener('click', () => {
-        salvarDespesaCompleta(despesa.id);
-    });
+        });
+    }
     
     // Excluir despesa (apenas se o botão existir)
     if (btnExcluir) {
@@ -240,28 +245,11 @@ async function salvarDespesaCompleta(id) {
     const errorMessage = document.getElementById('errorMessage');
     
     try {
-        // Se NÃO estiver logado, salvar APENAS os pesos
+        // Apenas o administrador pode salvar
         if (!usuarioAtual) {
-            await salvarPesos(id);
-            
-            // Feedback visual
-            const btnSalvar = document.querySelector(`.btn-salvar[data-id="${id}"]`);
-            if (btnSalvar) {
-                const textoOriginal = btnSalvar.innerHTML;
-                btnSalvar.innerHTML = '<i class="bi bi-check-circle-fill"></i> Pesos salvos!';
-                btnSalvar.classList.add('border-success');
-                
-                setTimeout(() => {
-                    btnSalvar.innerHTML = textoOriginal;
-                    btnSalvar.classList.remove('border-success');
-                }, 1500);
-            }
-            
-            errorMessage.classList.add('d-none');
-            return;
+            throw new Error('Apenas o administrador pode alterar despesas');
         }
         
-        // Se estiver logado (admin), salvar valor + pesos
         // Pegar o valor
         const inputValor = document.querySelector(`input.input-valor[data-id="${id}"]`);
         let valor = parseFloat(inputValor.value);

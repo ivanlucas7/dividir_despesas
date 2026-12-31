@@ -103,6 +103,7 @@ Para encontrar suas credenciais:
 ### Página de Despesas
 
 - Lista todas as despesas cadastradas
+- Só o administrador logado pode alterar valores e pesos, adicionar ou excluir despesas
 - **Editar valor**: Clique no valor, altere e clique em "Salvar"
 - **Sistema de Pesos**: Defina o peso de participação de cada pessoa na despesa
   - Peso 1.0 = participação integral
