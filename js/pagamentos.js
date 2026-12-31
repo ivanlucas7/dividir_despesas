@@ -285,6 +285,7 @@ async function carregarPagamentos() {
     try {
         // Buscar pagamentos com informações de pessoas e despesas
         const pagamentos = await buscarTodosPagamentos();
+        document.getElementById('totalPagamentos').textContent = `(${pagamentos.length})`;
         
         loadingMessage.classList.add('d-none');
         
