@@ -5,9 +5,52 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Aguardar um pouco para garantir que auth.js inicializou
     await new Promise(resolve => setTimeout(resolve, 100));
     
-    // Carregar dados dos saldos
+    // Carregar totais e saldos
+    carregarResumo();
     await carregarSaldos();
 });
+
+// Somar a coluna valor de uma consulta, em centavos para não acumular erro de arredondamento
+// O Supabase devolve no máximo 1000 registros por consulta, então busca em blocos
+async function somarValores(criarConsulta) {
+    const TAMANHO_BLOCO = 1000;
+    let centavos = 0;
+    let inicio = 0;
+    
+    while (true) {
+        const { data, error } = await criarConsulta()
+            .order('id')
+            .range(inicio, inicio + TAMANHO_BLOCO - 1);
+        
+        if (error) throw error;
+        
+        data.forEach(item => {
+            centavos += Math.round(parseFloat(item.valor || 0) * 100);
+        });
+        
+        if (data.length < TAMANHO_BLOCO) return centavos / 100;
+        inicio += TAMANHO_BLOCO;
+    }
+}
+
+// Carregar o total das despesas e o total já pago delas
+async function carregarResumo() {
+    try {
+        const [totalDespesas, totalPago] = await Promise.all([
+            somarValores(() => supabaseClient.from('despesas').select('valor')),
+            // Só pagamentos de despesas: os diretos entre pessoas não têm despesa_id
+            somarValores(() => supabaseClient.from('pagamentos').select('valor').not('despesa_id', 'is', null))
+        ]);
+        
+        document.getElementById('totalDespesas').textContent = `R$ ${totalDespesas.toFixed(2)}`;
+        document.getElementById('totalPagoDespesas').textContent = `R$ ${totalPago.toFixed(2)}`;
+    } catch (error) {
+        console.error('Erro ao carregar totais:', error);
+        const errorMessage = document.getElementById('errorMessage');
+        errorMessage.textContent = `Erro ao carregar totais: ${error.message}`;
+        errorMessage.classList.remove('d-none');
+    }
+}
 
 // Carregar saldos de todas as pessoas
 async function carregarSaldos() {
@@ -115,5 +158,6 @@ function criarCardSaldo(pessoa) {
 
 // Configurar atualização automática (polling a cada 5 segundos)
 setInterval(() => {
+    carregarResumo();
     carregarSaldos();
 }, 5000);
