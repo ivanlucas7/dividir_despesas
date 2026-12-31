@@ -83,12 +83,42 @@ async function carregarSaldos() {
             container.appendChild(card);
         });
         
+        mostrarSomaSaldos(saldos);
+        
     } catch (error) {
         console.error('Erro ao carregar saldos:', error);
         loadingMessage.classList.add('d-none');
         errorMessage.textContent = `Erro ao carregar dados: ${error.message}`;
         errorMessage.classList.remove('d-none');
     }
+}
+
+// Mostrar a soma dos valores a pagar e a receber de todas as pessoas
+// Soma os saldos exatos e arredonda só o resultado, para não acumular diferença de centavos
+function mostrarSomaSaldos(saldos) {
+    let pagar = 0;
+    let receber = 0;
+    
+    saldos.forEach(pessoa => {
+        const saldo = parseFloat(pessoa.saldo_final || 0);
+        if (saldo < 0) {
+            pagar -= saldo;
+        } else {
+            receber += saldo;
+        }
+    });
+    
+    document.getElementById('somaPagar').textContent = `R$ ${pagar.toFixed(2)}`;
+    document.getElementById('somaReceber').textContent = `R$ ${receber.toFixed(2)}`;
+    
+    const diferenca = Math.abs(pagar - receber);
+    const iguais = diferenca < 0.005;
+    const conferencia = document.getElementById('conferenciaSaldos');
+    conferencia.textContent = iguais ? 'Os valores estão iguais' : `Diferença de R$ ${diferenca.toFixed(2)}`;
+    conferencia.classList.toggle('text-success', iguais);
+    conferencia.classList.toggle('text-danger', !iguais);
+    
+    document.getElementById('somaSaldos').classList.remove('d-none');
 }
 
 // Criar card de saldo para uma pessoa
