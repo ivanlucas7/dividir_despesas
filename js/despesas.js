@@ -4,6 +4,7 @@
 let despesas = [];
 let pessoas = [];
 let pesos = {}; // Armazena pesos: {despesa_id: {pessoa_id: peso}}
+const PESO_MAXIMO = 99.9; // Limite da coluna peso no banco: NUMERIC(3, 1)
 
 // Inicialização
 document.addEventListener('DOMContentLoaded', async () => {
@@ -149,6 +150,7 @@ function criarItemDespesa(despesa) {
                                             class="form-control form-control-sm input-peso"
                                             step="0.1" 
                                             min="0"
+                                            max="${PESO_MAXIMO}"
                                             value="${pesoAtual}"
                                             data-despesa-id="${despesa.id}"
                                             data-pessoa-id="${pessoa.id}"
@@ -271,6 +273,9 @@ async function salvarDespesaCompleta(id) {
         // Arredondar para 2 casas decimais
         valor = Math.round(valor * 100) / 100;
         
+        // Salvar pesos primeiro: se forem inválidos, o valor também não é alterado
+        await salvarPesos(id);
+        
         // Atualizar valor da despesa
         const { error: valorError } = await supabaseClient
             .from('despesas')
@@ -278,9 +283,6 @@ async function salvarDespesaCompleta(id) {
             .eq('id', id);
         
         if (valorError) throw valorError;
-        
-        // Salvar pesos
-        await salvarPesos(id);
         
         // Feedback visual
         const btnSalvar = document.querySelector(`.btn-salvar[data-id="${id}"]`);
@@ -347,76 +349,60 @@ function configurarModal() {
 }
 
 // Salvar pesos de uma despesa
+// Em caso de falha, lança o erro para quem chamou (salvarDespesaCompleta) exibir
 async function salvarPesos(despesaId) {
-    const errorMessage = document.getElementById('errorMessage');
+    // Recarregar lista de pessoas para garantir que está atualizada
+    await carregarPessoas();
     
-    try {
-        // Recarregar lista de pessoas para garantir que está atualizada
-        await carregarPessoas();
+    // Coletar todos os inputs de peso desta despesa
+    const inputsPeso = document.querySelectorAll(`input.input-peso[data-despesa-id="${despesaId}"]`);
+    
+    // Preparar dados para salvar - apenas para pessoas que ainda existem
+    const pesosParaSalvar = [];
+    inputsPeso.forEach(input => {
+        const pessoa = pessoas.find(p => p.id === input.dataset.pessoaId);
+        if (!pessoa) return;
         
-        // Coletar todos os inputs de peso desta despesa
-        const inputsPeso = document.querySelectorAll(`input.input-peso[data-despesa-id="${despesaId}"]`);
+        // Campo vazio conta como 0; o banco guarda 1 casa decimal
+        const pesoValue = input.value.trim();
+        const peso = pesoValue === '' ? 0 : Math.round(parseFloat(pesoValue) * 10) / 10;
         
-        // Preparar dados para salvar - apenas para pessoas que ainda existem
-        const pesosParaSalvar = [];
-        inputsPeso.forEach(input => {
-            const pessoaId = input.dataset.pessoaId;
-            const pesoValue = input.value.trim();
-            
-            // Permitir valor vazio ou números >= 0 (incluindo 0)
-            const peso = pesoValue === '' ? 0 : parseFloat(pesoValue);
-            
-            // Verificar se a pessoa ainda existe na lista
-            const pessoaExiste = pessoas.some(p => p.id === pessoaId);
-            
-            // Aceitar qualquer peso >= 0, incluindo 0
-            if (pessoaExiste && !isNaN(peso) && peso >= 0) {
-                pesosParaSalvar.push({
-                    despesa_id: despesaId,
-                    pessoa_id: pessoaId,
-                    peso: peso
-                });
-            }
+        if (isNaN(peso) || peso < 0 || peso > PESO_MAXIMO) {
+            throw new Error(`O peso de ${pessoa.nome} deve ficar entre 0 e ${PESO_MAXIMO}`);
+        }
+        
+        pesosParaSalvar.push({
+            despesa_id: despesaId,
+            pessoa_id: pessoa.id,
+            peso: peso
         });
-        
-        if (pesosParaSalvar.length === 0) {
-            throw new Error('Nenhuma pessoa válida para salvar');
-        }
-        
-        // Validar que pelo menos uma pessoa tem peso > 0
-        const somaPesos = pesosParaSalvar.reduce((sum, p) => sum + p.peso, 0);
-        if (somaPesos <= 0) {
-            throw new Error('Pelo menos uma pessoa deve ter peso maior que 0');
-        }
-        
-        // Primeiro, deletar pesos existentes desta despesa
-        const { error: deleteError } = await supabaseClient
-            .from('despesas_pesos')
-            .delete()
-            .eq('despesa_id', despesaId);
-        
-        if (deleteError) throw deleteError;
-        
-        // Inserir novos pesos
-        const { error: insertError } = await supabaseClient
-            .from('despesas_pesos')
-            .insert(pesosParaSalvar);
-        
-        if (insertError) throw insertError;
-        
-        // Atualizar cache local
-        if (!pesos[despesaId]) {
-            pesos[despesaId] = {};
-        }
-        pesosParaSalvar.forEach(item => {
-            pesos[despesaId][item.pessoa_id] = item.peso;
-        });
-        
-    } catch (error) {
-        console.error('Erro ao salvar pesos:', error);
-        errorMessage.textContent = `Erro ao salvar pesos: ${error.message}`;
-        errorMessage.classList.remove('d-none');
+    });
+    
+    if (pesosParaSalvar.length === 0) {
+        throw new Error('Nenhuma pessoa válida para salvar');
     }
+    
+    // Validar que pelo menos uma pessoa tem peso > 0
+    const somaPesos = pesosParaSalvar.reduce((sum, p) => sum + p.peso, 0);
+    if (somaPesos <= 0) {
+        throw new Error('Pelo menos uma pessoa deve ter peso maior que 0');
+    }
+    
+    // Atualizar ou inserir tudo em uma única operação: ou grava todos os pesos,
+    // ou não grava nenhum e os anteriores continuam no banco
+    const { error } = await supabaseClient
+        .from('despesas_pesos')
+        .upsert(pesosParaSalvar, { onConflict: 'despesa_id,pessoa_id' });
+    
+    if (error) throw error;
+    
+    // Atualizar cache local
+    if (!pesos[despesaId]) {
+        pesos[despesaId] = {};
+    }
+    pesosParaSalvar.forEach(item => {
+        pesos[despesaId][item.pessoa_id] = item.peso;
+    });
 }
 
 // Configurar formulário de nova despesa
