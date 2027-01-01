@@ -147,53 +147,8 @@ ALTER TABLE despesas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pagamentos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE despesas_pesos ENABLE ROW LEVEL SECURITY;
 
--- PESSOAS: Leitura pública, escrita apenas para autenticados
-DROP POLICY IF EXISTS "Leitura pública de pessoas" ON pessoas;
-CREATE POLICY "Leitura pública de pessoas"
-    ON pessoas FOR SELECT
-    USING (true);
-
-DROP POLICY IF EXISTS "Escrita pública de pessoas" ON pessoas;
-CREATE POLICY "Escrita pública de pessoas"
-    ON pessoas FOR ALL
-    USING (true)
-    WITH CHECK (true);
-
--- DESPESAS: Leitura e escrita públicas
-DROP POLICY IF EXISTS "Leitura pública de despesas" ON despesas;
-CREATE POLICY "Leitura pública de despesas"
-    ON despesas FOR SELECT
-    USING (true);
-
-DROP POLICY IF EXISTS "Escrita pública de despesas" ON despesas;
-CREATE POLICY "Escrita pública de despesas"
-    ON despesas FOR ALL
-    USING (true)
-    WITH CHECK (true);
-
--- PAGAMENTOS: Leitura e escrita públicas
-DROP POLICY IF EXISTS "Leitura pública de pagamentos" ON pagamentos;
-CREATE POLICY "Leitura pública de pagamentos"
-    ON pagamentos FOR SELECT
-    USING (true);
-
-DROP POLICY IF EXISTS "Escrita pública de pagamentos" ON pagamentos;
-CREATE POLICY "Escrita pública de pagamentos"
-    ON pagamentos FOR ALL
-    USING (true)
-    WITH CHECK (true);
-
--- DESPESAS_PESOS: Leitura e escrita públicas
-DROP POLICY IF EXISTS "Leitura pública de pesos" ON despesas_pesos;
-CREATE POLICY "Leitura pública de pesos"
-    ON despesas_pesos FOR SELECT
-    USING (true);
-
-DROP POLICY IF EXISTS "Escrita pública de pesos" ON despesas_pesos;
-CREATE POLICY "Escrita pública de pesos"
-    ON despesas_pesos FOR ALL
-    USING (true)
-    WITH CHECK (true);
+-- Sem regras, ninguém acessa os dados pelo site.
+-- Execute database/seguranca.sql em seguida para criar as regras de acesso.
 
 -- ==============================================
 -- 8. DADOS DE EXEMPLO (OPCIONAL)

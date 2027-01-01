@@ -129,24 +129,12 @@ Para encontrar suas credenciais:
 
 ## 🔒 Segurança
 
-### Configuração Atual
+As regras ficam em `database/seguranca.sql`. Execute esse arquivo no SQL Editor depois de
+`schema.sql` e `update_anexos.sql`, trocando `EMAIL_DO_ADMIN` pelo email do administrador.
 
-- **Leitura**: Totalmente pública
-- **Escrita**: Totalmente pública (despesas e pagamentos)
-- **Admin**: Login implementado para futuras funcionalidades
-
-### Para Aumentar Segurança (Opcional)
-
-Edite as políticas RLS no SQL Editor:
-
-```sql
--- Exemplo: Apenas usuários autenticados podem inserir/editar
-DROP POLICY IF EXISTS "Escrita pública de despesas" ON despesas;
-CREATE POLICY "Apenas autenticados podem editar despesas"
-    ON despesas FOR ALL
-    USING (auth.uid() IS NOT NULL)
-    WITH CHECK (auth.uid() IS NOT NULL);
-```
+- **Visitantes**: veem tudo e registram pagamentos (com anexo de até 5 MB, imagem ou PDF)
+- **Administrador**: altera e exclui pessoas, despesas, pesos, pagamentos e anexos
+- Desative novos cadastros no Supabase, em **Authentication**, já que o site não usa
 
 ## 📊 Estrutura do Banco de Dados
 

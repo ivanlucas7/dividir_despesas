@@ -159,7 +159,7 @@ function criarCardSaldo(pessoa) {
             <div class="card-body">
                 <h5 class="card-title d-flex align-items-center gap-2">
                     <i class="bi ${icone} text-${classeStatus}"></i>
-                    ${pessoa.nome}
+                    ${escaparHtml(pessoa.nome)}
                 </h5>
                 <hr>
                 <div class="mb-2">

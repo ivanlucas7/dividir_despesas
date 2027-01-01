@@ -145,7 +145,7 @@ function criarItemDespesa(despesa) {
                                 const pesoAtual = pesos[despesa.id]?.[pessoa.id] ?? 1.0;
                                 return `
                                     <div class="col-6 col-md-4 col-lg-3">
-                                        <label class="form-label small">${pessoa.nome}:</label>
+                                        <label class="form-label small">${escaparHtml(pessoa.nome)}:</label>
                                         <input 
                                             type="number" 
                                             class="form-control form-control-sm input-peso"
@@ -173,7 +173,7 @@ function criarItemDespesa(despesa) {
                 <div class="row align-items-center g-3">
                     <div class="col-12 col-md-5">
                         <h5 class="card-title mb-0">
-                            <i class="bi bi-receipt"></i> ${despesa.descricao}
+                            <i class="bi bi-receipt"></i> ${escaparHtml(despesa.descricao)}
                         </h5>
                     </div>
                     <div class="col-6 col-md-4">

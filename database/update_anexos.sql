@@ -14,21 +14,4 @@ INSERT INTO storage.buckets (id, name, public)
 VALUES ('pagamentos-anexos', 'pagamentos-anexos', true)
 ON CONFLICT (id) DO NOTHING;
 
--- 3. Configurar políticas de acesso ao storage
--- Permitir leitura pública
-DROP POLICY IF EXISTS "Leitura pública de anexos" ON storage.objects;
-CREATE POLICY "Leitura pública de anexos"
-ON storage.objects FOR SELECT
-USING (bucket_id = 'pagamentos-anexos');
-
--- Permitir upload público
-DROP POLICY IF EXISTS "Upload público de anexos" ON storage.objects;
-CREATE POLICY "Upload público de anexos"
-ON storage.objects FOR INSERT
-WITH CHECK (bucket_id = 'pagamentos-anexos');
-
--- Permitir exclusão pública (opcional, pode restringir apenas para admins)
-DROP POLICY IF EXISTS "Exclusão pública de anexos" ON storage.objects;
-CREATE POLICY "Exclusão pública de anexos"
-ON storage.objects FOR DELETE
-USING (bucket_id = 'pagamentos-anexos');
+-- 3. Regras de acesso aos anexos: execute database/seguranca.sql em seguida

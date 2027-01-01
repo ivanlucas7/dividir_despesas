@@ -171,10 +171,9 @@ async function registrarPagamento() {
             }
             
             try {
-                // Gerar nome único
-                const timestamp = Date.now();
-                const extensao = arquivo.name.split('.').pop();
-                const nomeArquivo = `${timestamp}.${extensao}`;
+                // Gerar nome único e impossível de adivinhar
+                const extensao = arquivo.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '');
+                const nomeArquivo = `${crypto.randomUUID()}.${extensao}`;
                 
                 // Upload para Supabase Storage
                 const { data: uploadData, error: uploadError } = await supabaseClient.storage
@@ -368,18 +367,20 @@ function criarItemPagamento(pagamento) {
     let detalhes = '';
     let icone = 'bi-receipt';
     if (pagamento.despesa) {
-        detalhes = `Despesa: ${pagamento.despesa.descricao}`;
+        detalhes = `Despesa: ${escaparHtml(pagamento.despesa.descricao)}`;
         icone = 'bi-receipt-cutoff';
     } else if (pagamento.recebedor) {
-        detalhes = `Pagamento direto para: ${pagamento.recebedor.nome}`;
+        detalhes = `Pagamento direto para: ${escaparHtml(pagamento.recebedor.nome)}`;
         icone = 'bi-arrow-right-circle';
     }
     
-    const observacao = pagamento.observacao ? `<div class="text-muted"><small><i class="bi bi-chat-left-text"></i> ${pagamento.observacao}</small></div>` : '';
+    const observacao = pagamento.observacao ? `<div class="text-muted"><small><i class="bi bi-chat-left-text"></i> ${escaparHtml(pagamento.observacao)}</small></div>` : '';
     
-    const anexo = pagamento.anexo_url ? `
+    // Só mostrar links que apontam para os anexos do próprio sistema
+    const anexoValido = (pagamento.anexo_url || '').startsWith(`${SUPABASE_URL}/storage/v1/object/public/pagamentos-anexos/`);
+    const anexo = anexoValido ? `
         <div class="mt-2">
-            <a href="${pagamento.anexo_url}" target="_blank" class="btn btn-sm btn-outline-primary" download="${pagamento.anexo_nome || 'anexo'}">
+            <a href="${escaparHtml(pagamento.anexo_url)}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary" download="${escaparHtml(pagamento.anexo_nome || 'anexo')}">
                 <i class="bi bi-download"></i> Baixar Anexo
             </a>
         </div>
@@ -397,7 +398,7 @@ function criarItemPagamento(pagamento) {
                 <div class="flex-grow-1">
                     <h6 class="card-subtitle mb-1">
                         <i class="bi bi-person-fill text-primary"></i>
-                        <strong>${pagamento.pagador.nome}</strong> pagou
+                        <strong>${escaparHtml(pagamento.pagador.nome)}</strong> pagou
                     </h6>
                     <div class="text-muted">
                         <i class="${icone}"></i> ${detalhes}

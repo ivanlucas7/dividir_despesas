@@ -88,7 +88,7 @@ function criarCardPessoa(pessoa) {
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start">
                     <h5 class="card-title">
-                        <i class="bi bi-person-circle"></i> ${pessoa.nome}
+                        <i class="bi bi-person-circle"></i> ${escaparHtml(pessoa.nome)}
                     </h5>
                     <button class="btn btn-sm btn-outline-danger btn-excluir" data-id="${pessoa.id}">
                         <i class="bi bi-trash"></i>

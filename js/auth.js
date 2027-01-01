@@ -60,7 +60,7 @@ function atualizarNavbarLogin(logado) {
         navLoginText.textContent = usuarioAtual.email.split('@')[0];
         btnNavLogin.innerHTML = `
             <i class="bi bi-person-check-fill"></i> 
-            <span id="navLoginText">${usuarioAtual.email.split('@')[0]}</span>
+            <span id="navLoginText">${escaparHtml(usuarioAtual.email.split('@')[0])}</span>
         `;
         
         // Adicionar dropdown
@@ -76,7 +76,7 @@ function atualizarNavbarLogin(logado) {
             dropdown = document.createElement('ul');
             dropdown.className = 'dropdown-menu dropdown-menu-end';
             dropdown.innerHTML = `
-                <li><span class="dropdown-item-text"><small>${usuarioAtual.email}</small></span></li>
+                <li><span class="dropdown-item-text"><small>${escaparHtml(usuarioAtual.email)}</small></span></li>
                 <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item" href="#" id="btnLogoutNav"><i class="bi bi-box-arrow-right"></i> Sair</a></li>
             `;
