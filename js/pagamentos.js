@@ -2,6 +2,8 @@
 
 // Variáveis globais
 let pessoas = [];
+let pagamentosCarregados = [];
+const pessoasAbertas = new Set(); // Grupos abertos, para continuarem abertos na atualização automática
 
 // Inicialização
 document.addEventListener('DOMContentLoaded', async () => {
@@ -15,6 +17,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     await carregarPessoas();
     await carregarDespesas();
+    configurarOrganizacao();
     await carregarPagamentos();
     configurarFormulario();
     
@@ -285,6 +288,7 @@ async function carregarPagamentos() {
     try {
         // Buscar pagamentos com informações de pessoas e despesas
         const pagamentos = await buscarTodosPagamentos();
+        pagamentosCarregados = pagamentos;
         document.getElementById('totalPagamentos').textContent = `(${pagamentos.length})`;
         
         loadingMessage.classList.add('d-none');
@@ -294,19 +298,94 @@ async function carregarPagamentos() {
             return;
         }
         
-        // Limpar container
-        container.innerHTML = '';
-        
-        // Criar itens de pagamentos
-        pagamentos.forEach(pagamento => {
-            const item = criarItemPagamento(pagamento);
-            container.appendChild(item);
-        });
+        mostrarPagamentos();
         
     } catch (error) {
         console.error('Erro ao carregar pagamentos:', error);
         loadingMessage.classList.add('d-none');
     }
+}
+
+// Configurar a escolha entre organizar por data ou por pessoa (lembrada no navegador)
+function configurarOrganizacao() {
+    const select = document.getElementById('organizarPagamentos');
+    
+    try {
+        if (localStorage.getItem('organizarPagamentos') === 'pessoa') select.value = 'pessoa';
+    } catch (error) {
+        // Armazenamento indisponível: usa a opção padrão
+    }
+    
+    select.addEventListener('change', () => {
+        try {
+            localStorage.setItem('organizarPagamentos', select.value);
+        } catch (error) {
+            // Armazenamento indisponível: a escolha vale só até sair da página
+        }
+        mostrarPagamentos();
+    });
+}
+
+// Mostrar os pagamentos já carregados, na organização escolhida
+function mostrarPagamentos() {
+    if (pagamentosCarregados.length === 0) return;
+    
+    const container = document.getElementById('pagamentosContainer');
+    container.innerHTML = '';
+    
+    if (document.getElementById('organizarPagamentos').value !== 'pessoa') {
+        pagamentosCarregados.forEach(pagamento => container.appendChild(criarItemPagamento(pagamento)));
+        return;
+    }
+    
+    // Agrupar por quem pagou
+    const grupos = new Map();
+    pagamentosCarregados.forEach(pagamento => {
+        const id = pagamento.pagador_id;
+        if (!grupos.has(id)) {
+            grupos.set(id, { id: id, nome: pagamento.pagador.nome, pagamentos: [] });
+        }
+        grupos.get(id).pagamentos.push(pagamento);
+    });
+    
+    [...grupos.values()]
+        .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+        .forEach(grupo => container.appendChild(criarGrupoPessoa(grupo)));
+}
+
+// Criar grupo com os pagamentos de uma pessoa (clicar no nome abre e fecha)
+function criarGrupoPessoa(grupo) {
+    const centavos = grupo.pagamentos.reduce((soma, p) => soma + Math.round(parseFloat(p.valor) * 100), 0);
+    const quantidade = grupo.pagamentos.length;
+    
+    const detalhes = document.createElement('details');
+    detalhes.className = 'card mb-3 shadow-sm';
+    detalhes.open = pessoasAbertas.has(grupo.id);
+    detalhes.innerHTML = `
+        <summary class="card-header d-flex justify-content-between align-items-center gap-2" style="cursor: pointer">
+            <span>
+                <i class="bi bi-chevron-expand text-muted"></i>
+                <strong class="nome-pessoa"></strong>
+                <small class="text-muted">(${quantidade} ${quantidade === 1 ? 'pagamento' : 'pagamentos'})</small>
+            </span>
+            <span class="h5 text-success mb-0 text-nowrap">R$ ${(centavos / 100).toFixed(2)}</span>
+        </summary>
+        <div class="card-body pb-0"></div>
+    `;
+    detalhes.querySelector('.nome-pessoa').textContent = grupo.nome;
+    
+    const corpo = detalhes.querySelector('.card-body');
+    grupo.pagamentos.forEach(pagamento => corpo.appendChild(criarItemPagamento(pagamento)));
+    
+    detalhes.addEventListener('toggle', () => {
+        if (detalhes.open) {
+            pessoasAbertas.add(grupo.id);
+        } else {
+            pessoasAbertas.delete(grupo.id);
+        }
+    });
+    
+    return detalhes;
 }
 
 // Criar item de pagamento

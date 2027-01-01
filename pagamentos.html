@@ -161,6 +161,13 @@
                         <h5 class="card-title">
                             <i class="bi bi-clock-history"></i> Todos os Pagamentos <span id="totalPagamentos" class="text-muted"></span>
                         </h5>
+                        <div class="d-flex align-items-center gap-2 mb-3">
+                            <label for="organizarPagamentos" class="form-label mb-0 text-nowrap">Organizar por:</label>
+                            <select id="organizarPagamentos" class="form-select form-select-sm w-auto">
+                                <option value="data">Data</option>
+                                <option value="pessoa">Pessoa</option>
+                            </select>
+                        </div>
                         <div id="loadingMessage" class="text-center py-3">
                             <div class="spinner-border text-success" role="status">
                                 <span class="visually-hidden">Carregando...</span>
@@ -189,6 +196,6 @@
     <!-- Scripts -->
     <script src="js/config.js?v=20261231"></script>
     <script src="js/auth.js?v=20261231"></script>
-    <script src="js/pagamentos.js?v=20261231"></script>
+    <script src="js/pagamentos.js?v=20270101"></script>
 </body>
 </html>
