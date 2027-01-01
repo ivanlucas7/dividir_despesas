@@ -2,7 +2,6 @@
 
 // Variáveis globais
 let pessoas = [];
-let pagamentosCarregados = [];
 const pessoasAbertas = new Set(); // Grupos abertos, para continuarem abertos na atualização automática
 
 // Inicialização
@@ -17,7 +16,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     await carregarPessoas();
     await carregarDespesas();
-    configurarOrganizacao();
     await carregarPagamentos();
     configurarFormulario();
     
@@ -288,7 +286,6 @@ async function carregarPagamentos() {
     try {
         // Buscar pagamentos com informações de pessoas e despesas
         const pagamentos = await buscarTodosPagamentos();
-        pagamentosCarregados = pagamentos;
         document.getElementById('totalPagamentos').textContent = `(${pagamentos.length})`;
         
         loadingMessage.classList.add('d-none');
@@ -298,7 +295,7 @@ async function carregarPagamentos() {
             return;
         }
         
-        mostrarPagamentos();
+        mostrarPagamentos(pagamentos);
         
     } catch (error) {
         console.error('Erro ao carregar pagamentos:', error);
@@ -306,41 +303,13 @@ async function carregarPagamentos() {
     }
 }
 
-// Configurar a escolha entre organizar por data ou por pessoa (lembrada no navegador)
-function configurarOrganizacao() {
-    const select = document.getElementById('organizarPagamentos');
-    
-    try {
-        if (localStorage.getItem('organizarPagamentos') === 'pessoa') select.value = 'pessoa';
-    } catch (error) {
-        // Armazenamento indisponível: usa a opção padrão
-    }
-    
-    select.addEventListener('change', () => {
-        try {
-            localStorage.setItem('organizarPagamentos', select.value);
-        } catch (error) {
-            // Armazenamento indisponível: a escolha vale só até sair da página
-        }
-        mostrarPagamentos();
-    });
-}
-
-// Mostrar os pagamentos já carregados, na organização escolhida
-function mostrarPagamentos() {
-    if (pagamentosCarregados.length === 0) return;
-    
+// Mostrar os pagamentos agrupados por quem pagou, em ordem alfabética
+function mostrarPagamentos(pagamentos) {
     const container = document.getElementById('pagamentosContainer');
     container.innerHTML = '';
     
-    if (document.getElementById('organizarPagamentos').value !== 'pessoa') {
-        pagamentosCarregados.forEach(pagamento => container.appendChild(criarItemPagamento(pagamento)));
-        return;
-    }
-    
-    // Agrupar por quem pagou
     const grupos = new Map();
-    pagamentosCarregados.forEach(pagamento => {
+    pagamentos.forEach(pagamento => {
         const id = pagamento.pagador_id;
         if (!grupos.has(id)) {
             grupos.set(id, { id: id, nome: pagamento.pagador.nome, pagamentos: [] });
